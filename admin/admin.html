@@ -1,0 +1,1538 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10233f" />
+    <title>Bakkalım | Admin Paneli</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: #f2f6fb;
+        color: #172b45;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at top left, rgb(43 94 160 / 8%), transparent 34rem),
+          #f2f6fb;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .topbar {
+        min-height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 16px clamp(20px, 5vw, 72px);
+        color: #fff;
+        background: #10233f;
+        box-shadow: 0 8px 24px rgb(16 35 63 / 15%);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 19px;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-mark {
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgb(255 255 255 / 18%);
+        border-radius: 12px;
+        color: #fff;
+        background: #244a76;
+        font-size: 17px;
+      }
+
+      .topbar-label {
+        color: #b7c8dc;
+        font-size: 13px;
+      }
+
+      main {
+        width: min(1120px, calc(100% - 40px));
+        margin: 48px auto;
+      }
+
+      .intro {
+        margin-bottom: 24px;
+      }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        color: #426b9b;
+        font-size: 12px;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        color: #10233f;
+        font-size: clamp(26px, 4vw, 34px);
+        letter-spacing: -0.04em;
+      }
+
+      .subtitle {
+        margin: 10px 0 0;
+        color: #6a7c92;
+        font-size: 15px;
+      }
+
+      .card {
+        border: 1px solid #e1e9f2;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 36px rgb(26 52 83 / 6%);
+      }
+
+      .login-card {
+        width: min(440px, 100%);
+        margin: 48px auto;
+        padding: clamp(24px, 5vw, 36px);
+      }
+
+      .login-card h2 {
+        margin: 0 0 8px;
+        color: #10233f;
+        font-size: 22px;
+      }
+
+      .login-hint {
+        margin: 0 0 24px;
+        color: #718198;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .field label {
+        color: #344a63;
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .field input {
+        width: 100%;
+        min-height: 46px;
+        padding: 11px 13px;
+        border: 1px solid #d6e0eb;
+        border-radius: 10px;
+        outline: none;
+        color: #172b45;
+        background: #fbfcfe;
+      }
+
+      .field input:focus {
+        border-color: #3974b8;
+        box-shadow: 0 0 0 3px rgb(57 116 184 / 13%);
+      }
+
+      .primary-button,
+      .secondary-button,
+      .ban-button,
+      .unban-button {
+        min-height: 42px;
+        border: 0;
+        border-radius: 10px;
+        font-weight: 700;
+        transition:
+          background 140ms ease,
+          transform 140ms ease;
+      }
+
+      .primary-button {
+        width: 100%;
+        min-height: 46px;
+        margin-top: 4px;
+        color: #fff;
+        background: #245c98;
+      }
+
+      .primary-button:hover:not(:disabled) {
+        background: #1b4e86;
+      }
+
+      button:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.58;
+      }
+
+      .notice {
+        margin: 16px 0 0;
+        padding: 11px 13px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .notice:empty {
+        display: none;
+      }
+
+      .notice.error {
+        border-color: #f1d0d0;
+        color: #9d3434;
+        background: #fff5f5;
+      }
+
+      .notice.success {
+        border-color: #cfe7d8;
+        color: #246a43;
+        background: #f2fbf5;
+      }
+
+      .notice.info {
+        border-color: #d3e2f2;
+        color: #365b83;
+        background: #f2f7fc;
+      }
+
+      .loading {
+        padding: 28px;
+        color: #6a7c92;
+        text-align: center;
+      }
+
+      .dashboard[hidden],
+      .login-card[hidden],
+      .loading[hidden] {
+        display: none;
+      }
+
+      .dashboard-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+      }
+
+      .admin-email {
+        margin: 9px 0 0;
+        color: #718198;
+        font-size: 14px;
+      }
+
+      .secondary-button {
+        padding: 0 16px;
+        border: 1px solid #d9e3ee;
+        color: #284565;
+        background: #fff;
+      }
+
+      .secondary-button:hover:not(:disabled) {
+        background: #f3f7fb;
+      }
+
+      .stat-card {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        width: fit-content;
+        min-width: 220px;
+        margin-bottom: 20px;
+        padding: 18px 22px;
+      }
+
+      .stat-icon {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 13px;
+        color: #245c98;
+        background: #eaf2fb;
+        font-size: 21px;
+      }
+
+      .stat-label {
+        margin: 0 0 4px;
+        color: #75859a;
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .stat-value {
+        margin: 0;
+        color: #10233f;
+        font-size: 25px;
+        font-weight: 780;
+        line-height: 1;
+      }
+
+      .table-card {
+        overflow: hidden;
+      }
+
+      .table-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px 22px;
+        border-bottom: 1px solid #edf1f6;
+      }
+
+      .table-heading h2 {
+        margin: 0;
+        color: #172b45;
+        font-size: 16px;
+      }
+
+      .table-heading span {
+        color: #8290a1;
+        font-size: 12px;
+      }
+
+      .table-scroll {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        min-width: 760px;
+        border-collapse: collapse;
+        text-align: left;
+      }
+
+      th,
+      td {
+        padding: 15px 20px;
+        border-bottom: 1px solid #edf1f6;
+        vertical-align: middle;
+      }
+
+      th {
+        color: #77869a;
+        background: #fafbfd;
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      td {
+        color: #354b63;
+        font-size: 13px;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .user-name {
+        color: #1b304a;
+        font-weight: 700;
+      }
+
+      .user-select-button {
+        padding: 0;
+        border: 0;
+        color: #245c98;
+        background: transparent;
+        font-weight: 700;
+        text-align: left;
+      }
+
+      .user-select-button:hover {
+        color: #173f70;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .uid {
+        color: #718198;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+      }
+
+      .status::before {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #2f9b65;
+        content: "";
+      }
+
+      .status.banned::before {
+        background: #cf4a4a;
+      }
+
+      .ban-button,
+      .unban-button {
+        min-height: 34px;
+        padding: 0 12px;
+        font-size: 12px;
+      }
+
+      .ban-button {
+        color: #a93c3c;
+        background: #fff0f0;
+      }
+
+      .ban-button:hover:not(:disabled) {
+        background: #ffe2e2;
+      }
+
+      .unban-button {
+        color: #286a47;
+        background: #eaf7ef;
+      }
+
+      .unban-button:hover:not(:disabled) {
+        background: #d9f0e2;
+      }
+
+      .self-label {
+        color: #74849a;
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .empty-row {
+        padding: 34px 20px;
+        color: #7a899c;
+        text-align: center;
+      }
+
+      .footer-note {
+        margin: 16px 2px 0;
+        color: #8190a3;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .detail-modal-backdrop[hidden],
+      .detail-loading[hidden],
+      .detail-content[hidden],
+      .receipt-content[hidden] {
+        display: none;
+      }
+
+      .detail-modal-backdrop {
+        position: fixed;
+        z-index: 20;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: rgb(10 25 44 / 58%);
+        backdrop-filter: blur(3px);
+      }
+
+      .detail-modal {
+        width: min(100%, 980px);
+        max-height: min(90vh, 900px);
+        overflow: auto;
+        border: 1px solid #dfe7f0;
+        border-radius: 20px;
+        background: #f7f9fc;
+        box-shadow: 0 28px 80px rgb(7 20 37 / 32%);
+      }
+
+      .detail-modal-header {
+        position: sticky;
+        z-index: 2;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 24px;
+        border-bottom: 1px solid #e6ecf3;
+        background: rgb(255 255 255 / 96%);
+        backdrop-filter: blur(8px);
+      }
+
+      .detail-modal-header h2 {
+        margin: 0;
+        color: #10233f;
+        font-size: 20px;
+        letter-spacing: -0.02em;
+      }
+
+      .detail-modal-header .eyebrow {
+        margin-bottom: 5px;
+      }
+
+      .detail-modal-body {
+        padding: 22px 24px 26px;
+      }
+
+      .detail-loading {
+        padding: 36px 20px;
+        color: #6a7c92;
+        text-align: center;
+      }
+
+      .detail-profile-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .detail-profile-item {
+        min-width: 0;
+        padding: 14px 16px;
+        border: 1px solid #e3eaf2;
+        border-radius: 12px;
+        background: #fff;
+      }
+
+      .detail-profile-label {
+        display: block;
+        margin-bottom: 6px;
+        color: #7a899c;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .detail-profile-value {
+        display: block;
+        overflow-wrap: anywhere;
+        color: #213952;
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .detail-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .detail-stat {
+        min-width: 0;
+        padding: 15px 16px;
+        border: 1px solid #e3eaf2;
+        border-radius: 13px;
+        background: #fff;
+      }
+
+      .detail-stat-label {
+        margin: 0 0 7px;
+        color: #74849a;
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .detail-stat-value {
+        overflow-wrap: anywhere;
+        margin: 0;
+        color: #17324f;
+        font-size: 17px;
+        font-weight: 780;
+      }
+
+      .detail-section {
+        overflow: hidden;
+        margin-top: 16px;
+        border: 1px solid #e3eaf2;
+        border-radius: 14px;
+        background: #fff;
+      }
+
+      .detail-section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 18px;
+        border-bottom: 1px solid #edf1f6;
+      }
+
+      .detail-section-heading h3 {
+        margin: 0;
+        color: #203851;
+        font-size: 14px;
+      }
+
+      .detail-section-heading span {
+        color: #8290a1;
+        font-size: 12px;
+      }
+
+      .detail-table {
+        min-width: 640px;
+      }
+
+      .detail-table th,
+      .detail-table td {
+        padding: 12px 16px;
+      }
+
+      .sale-row {
+        cursor: pointer;
+      }
+
+      .sale-row:hover,
+      .sale-row:focus {
+        outline: none;
+        background: #f2f7fc;
+      }
+
+      .sale-row:focus-visible {
+        box-shadow: inset 0 0 0 2px #3974b8;
+      }
+
+      .receipt-back-button {
+        flex: 0 0 auto;
+        margin-bottom: 14px;
+      }
+
+      .receipt-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .receipt-summary-item {
+        padding: 13px 15px;
+        border: 1px solid #e3eaf2;
+        border-radius: 12px;
+        background: #fff;
+      }
+
+      .receipt-summary-item span {
+        display: block;
+        margin-bottom: 5px;
+        color: #74849a;
+        font-size: 11px;
+      }
+
+      .receipt-summary-item strong {
+        display: block;
+        overflow-wrap: anywhere;
+        color: #203851;
+        font-size: 13px;
+      }
+
+      @media (max-width: 640px) {
+        main {
+          width: min(100% - 28px, 1120px);
+          margin: 30px auto;
+        }
+
+        .topbar {
+          min-height: 66px;
+          padding: 13px 18px;
+        }
+
+        .topbar-label {
+          font-size: 11px;
+          text-align: right;
+        }
+
+        .dashboard-head {
+          align-items: start;
+          flex-direction: column;
+        }
+
+        .stat-card {
+          width: 100%;
+        }
+
+        .table-heading {
+          align-items: start;
+          flex-direction: column;
+          padding: 17px;
+        }
+
+        .detail-modal-backdrop {
+          align-items: end;
+          padding: 0;
+        }
+
+        .detail-modal {
+          max-height: 94vh;
+          border-radius: 20px 20px 0 0;
+        }
+
+        .detail-modal-header {
+          padding: 16px;
+        }
+
+        .detail-modal-header h2 {
+          font-size: 18px;
+        }
+
+        .detail-modal-body {
+          padding: 16px;
+        }
+
+        .detail-profile-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .detail-stat-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .receipt-summary-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">B</span>
+        <span>Bakkalım</span>
+      </div>
+      <span class="topbar-label">Güvenli yönetim paneli</span>
+    </header>
+
+    <main>
+      <section id="authLoading" class="card loading" aria-live="polite">
+        Oturum kontrol ediliyor...
+      </section>
+
+      <section id="loginCard" class="card login-card" hidden>
+        <p class="eyebrow">Yönetici erişimi</p>
+        <h2>Admin girişi</h2>
+        <p class="login-hint">Devam etmek için yönetici hesabınızla giriş yapın.</p>
+        <form id="loginForm">
+          <div class="field">
+            <label for="email">E-posta</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              value="yusuftorun.911@gmail.com"
+              autocomplete="username"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="password">Şifre</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <button id="loginButton" class="primary-button" type="submit">Giriş Yap</button>
+        </form>
+        <p id="loginNotice" class="notice" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="dashboard" class="dashboard" hidden>
+        <div class="dashboard-head">
+          <div>
+            <p class="eyebrow">Yönetim</p>
+            <h1>Kullanıcılar</h1>
+            <p id="adminEmail" class="admin-email"></p>
+          </div>
+          <button id="signOutButton" class="secondary-button" type="button">Çıkış Yap</button>
+        </div>
+
+        <section class="card stat-card" aria-label="Kullanıcı özeti">
+          <div class="stat-icon" aria-hidden="true">♙</div>
+          <div>
+            <p class="stat-label">Toplam kayıtlı kullanıcı</p>
+            <p id="userCount" class="stat-value">0</p>
+          </div>
+        </section>
+
+        <section class="card table-card" aria-labelledby="tableTitle">
+          <div class="table-heading">
+            <h2 id="tableTitle">Kullanıcı listesi</h2>
+            <span id="listStatus" aria-live="polite">Kullanıcılar yükleniyor...</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Kullanıcı adı</th>
+                  <th scope="col">E-posta</th>
+                  <th scope="col">UID</th>
+                  <th scope="col">Durum</th>
+                  <th scope="col">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="userRows"></tbody>
+            </table>
+          </div>
+        </section>
+        <p id="dashboardNotice" class="notice" role="status" aria-live="polite"></p>
+        <p class="footer-note">
+          Bu panel kullanıcı profillerini değiştirmez; yalnızca seçilen hesabın ban durumunu günceller.
+        </p>
+
+        <div id="userDetailModal" class="detail-modal-backdrop" hidden>
+          <section
+            class="detail-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="detailTitle">
+            <header class="detail-modal-header">
+              <div>
+                <p id="detailEyebrow" class="eyebrow">Kullanıcı detayları</p>
+                <h2 id="detailTitle">Kullanıcı</h2>
+              </div>
+              <button id="closeUserDetail" class="secondary-button" type="button">Kapat</button>
+            </header>
+            <div class="detail-modal-body">
+              <p id="detailNotice" class="notice" role="status" aria-live="polite"></p>
+              <div id="detailLoading" class="detail-loading">Kullanıcı verileri yükleniyor...</div>
+              <div id="detailContent" class="detail-content" hidden>
+                <div class="detail-profile-grid">
+                  <div class="detail-profile-item">
+                    <span class="detail-profile-label">Ad Soyad</span>
+                    <span id="detailName" class="detail-profile-value"></span>
+                  </div>
+                  <div class="detail-profile-item">
+                    <span class="detail-profile-label">E-posta</span>
+                    <span id="detailEmail" class="detail-profile-value"></span>
+                  </div>
+                  <div class="detail-profile-item">
+                    <span class="detail-profile-label">UID</span>
+                    <span id="detailUid" class="detail-profile-value uid"></span>
+                  </div>
+                  <div class="detail-profile-item">
+                    <span class="detail-profile-label">Ban durumu</span>
+                    <span id="detailBanStatus" class="detail-profile-value"></span>
+                  </div>
+                </div>
+                <div class="detail-stat-grid">
+                  <article class="detail-stat">
+                    <p class="detail-stat-label">Toplam ürün</p>
+                    <p id="detailProductCount" class="detail-stat-value">0</p>
+                  </article>
+                  <article class="detail-stat">
+                    <p class="detail-stat-label">Toplam stok</p>
+                    <p id="detailStockTotal" class="detail-stat-value">0</p>
+                  </article>
+                  <article class="detail-stat">
+                    <p class="detail-stat-label">Toplam satış</p>
+                    <p id="detailSaleCount" class="detail-stat-value">0</p>
+                  </article>
+                  <article class="detail-stat">
+                    <p class="detail-stat-label">Toplam satış tutarı</p>
+                    <p id="detailSalesTotal" class="detail-stat-value">₺0,00</p>
+                  </article>
+                </div>
+                <section class="detail-section" aria-labelledby="productsTitle">
+                  <div class="detail-section-heading">
+                    <h3 id="productsTitle">Ürünler</h3>
+                    <span id="detailProductsCount">0 ürün</span>
+                  </div>
+                  <div class="table-scroll">
+                    <table class="detail-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Ürün adı</th>
+                          <th scope="col">Kategori</th>
+                          <th scope="col">Stok</th>
+                          <th scope="col">Fiyat</th>
+                        </tr>
+                      </thead>
+                      <tbody id="detailProductRows"></tbody>
+                    </table>
+                  </div>
+                </section>
+                <section class="detail-section" aria-labelledby="salesTitle">
+                  <div class="detail-section-heading">
+                    <h3 id="salesTitle">Satış / fiş geçmişi</h3>
+                    <span id="detailSalesCount">0 fiş</span>
+                  </div>
+                  <div class="table-scroll">
+                    <table class="detail-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Tarih</th>
+                          <th scope="col">Ürün satırı</th>
+                          <th scope="col">Ara toplam</th>
+                          <th scope="col">KDV</th>
+                          <th scope="col">Genel toplam</th>
+                        </tr>
+                      </thead>
+                      <tbody id="detailSaleRows"></tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+              <div id="receiptContent" class="receipt-content" hidden>
+                <button id="receiptBackButton" class="secondary-button receipt-back-button" type="button">
+                  Kullanıcı detaylarına dön
+                </button>
+                <div class="receipt-summary-grid">
+                  <div class="receipt-summary-item">
+                    <span>Fiş numarası</span>
+                    <strong id="receiptId"></strong>
+                  </div>
+                  <div class="receipt-summary-item">
+                    <span>Tarih</span>
+                    <strong id="receiptDate"></strong>
+                  </div>
+                  <div class="receipt-summary-item">
+                    <span>Ara toplam</span>
+                    <strong id="receiptSubtotal"></strong>
+                  </div>
+                  <div class="receipt-summary-item">
+                    <span>Toplam KDV</span>
+                    <strong id="receiptVat"></strong>
+                  </div>
+                  <div class="receipt-summary-item">
+                    <span>Genel toplam</span>
+                    <strong id="receiptTotal"></strong>
+                  </div>
+                  <div class="receipt-summary-item">
+                    <span>Toplam kâr</span>
+                    <strong id="receiptProfit"></strong>
+                  </div>
+                </div>
+                <section class="detail-section" aria-labelledby="receiptProductsTitle">
+                  <div class="detail-section-heading">
+                    <h3 id="receiptProductsTitle">Fiş ürünleri</h3>
+                  </div>
+                  <div class="table-scroll">
+                    <table class="detail-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Ürün</th>
+                          <th scope="col">Miktar</th>
+                          <th scope="col">Satış fiyatı</th>
+                          <th scope="col">KDV</th>
+                          <th scope="col">Ara toplam</th>
+                          <th scope="col">Toplam</th>
+                          <th scope="col">Kâr</th>
+                        </tr>
+                      </thead>
+                      <tbody id="receiptProductRows"></tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+      import {
+        getAuth,
+        onAuthStateChanged,
+        signInWithEmailAndPassword,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+      import {
+        getDatabase,
+        get,
+        onValue,
+        ref,
+        set,
+      } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+      const ADMIN_UID = "We2k838paUUWzdkXaMhRkVid9O83";
+      const firebaseConfig = {
+        apiKey: "AIzaSyCE5CC0tBaXq9UH6VkG0fc8J66EtXmtFrY",
+        authDomain: "bakkal-30cfb.firebaseapp.com",
+        databaseURL: "https://bakkal-30cfb-default-rtdb.firebaseio.com",
+        projectId: "bakkal-30cfb",
+        storageBucket: "bakkal-30cfb.firebasestorage.app",
+        messagingSenderId: "584879168837",
+        appId: "1:584879168837:web:e21e873938027c752fb22c",
+        measurementId: "G-7HHBHKJWTQ",
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const database = getDatabase(app);
+
+      const authLoading = document.querySelector("#authLoading");
+      const loginCard = document.querySelector("#loginCard");
+      const loginForm = document.querySelector("#loginForm");
+      const loginButton = document.querySelector("#loginButton");
+      const loginNotice = document.querySelector("#loginNotice");
+      const dashboard = document.querySelector("#dashboard");
+      const adminEmail = document.querySelector("#adminEmail");
+      const userCount = document.querySelector("#userCount");
+      const userRows = document.querySelector("#userRows");
+      const listStatus = document.querySelector("#listStatus");
+      const dashboardNotice = document.querySelector("#dashboardNotice");
+      const signOutButton = document.querySelector("#signOutButton");
+      const userDetailModal = document.querySelector("#userDetailModal");
+      const closeUserDetailButton = document.querySelector("#closeUserDetail");
+      const detailEyebrow = document.querySelector("#detailEyebrow");
+      const detailTitle = document.querySelector("#detailTitle");
+      const detailNotice = document.querySelector("#detailNotice");
+      const detailLoading = document.querySelector("#detailLoading");
+      const detailContent = document.querySelector("#detailContent");
+      const receiptContent = document.querySelector("#receiptContent");
+      const detailName = document.querySelector("#detailName");
+      const detailEmail = document.querySelector("#detailEmail");
+      const detailUid = document.querySelector("#detailUid");
+      const detailBanStatus = document.querySelector("#detailBanStatus");
+      const detailProductCount = document.querySelector("#detailProductCount");
+      const detailStockTotal = document.querySelector("#detailStockTotal");
+      const detailSaleCount = document.querySelector("#detailSaleCount");
+      const detailSalesTotal = document.querySelector("#detailSalesTotal");
+      const detailProductsCount = document.querySelector("#detailProductsCount");
+      const detailSalesCount = document.querySelector("#detailSalesCount");
+      const detailProductRows = document.querySelector("#detailProductRows");
+      const detailSaleRows = document.querySelector("#detailSaleRows");
+      const receiptId = document.querySelector("#receiptId");
+      const receiptDate = document.querySelector("#receiptDate");
+      const receiptSubtotal = document.querySelector("#receiptSubtotal");
+      const receiptVat = document.querySelector("#receiptVat");
+      const receiptTotal = document.querySelector("#receiptTotal");
+      const receiptProfit = document.querySelector("#receiptProfit");
+      const receiptProductRows = document.querySelector("#receiptProductRows");
+      const receiptBackButton = document.querySelector("#receiptBackButton");
+
+      let users = [];
+      let stopUsersListener = null;
+      let selectedUser = null;
+      let detailRequestId = 0;
+      let previousBodyOverflow = "";
+      const busyUsers = new Set();
+
+      function setNotice(element, message, type = "info") {
+        element.textContent = message;
+        element.className = message ? `notice ${type}` : "notice";
+      }
+
+      function showLogin() {
+        authLoading.hidden = true;
+        dashboard.hidden = true;
+        loginCard.hidden = false;
+      }
+
+      function showDashboard(user) {
+        authLoading.hidden = true;
+        loginCard.hidden = true;
+        dashboard.hidden = false;
+        adminEmail.textContent = user.email || "Yönetici hesabı";
+      }
+
+      function stopListeningForUsers() {
+        if (stopUsersListener) {
+          stopUsersListener();
+          stopUsersListener = null;
+        }
+      }
+
+      function makeCell(value, className = "") {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        if (className) cell.className = className;
+        return cell;
+      }
+
+      function renderUsers() {
+        userCount.textContent = String(users.length);
+        userRows.replaceChildren();
+
+        if (users.length === 0) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 5;
+          cell.className = "empty-row";
+          cell.textContent = "Henüz kayıtlı kullanıcı bulunmuyor.";
+          row.append(cell);
+          userRows.append(row);
+          return;
+        }
+
+        for (const user of users) {
+          const row = document.createElement("tr");
+          const nameCell = makeCell("", "user-name");
+          const nameButton = document.createElement("button");
+          nameButton.type = "button";
+          nameButton.className = "user-select-button";
+          nameButton.textContent = user.name || "İsimsiz kullanıcı";
+          nameButton.setAttribute("aria-label", `${nameButton.textContent} detaylarını aç`);
+          nameButton.addEventListener("click", () => openUserDetails(user.uid));
+          nameCell.append(nameButton);
+
+          const statusCell = document.createElement("td");
+          const status = document.createElement("span");
+          status.className = user.banned ? "status banned" : "status";
+          status.textContent = user.banned ? "Banlı" : "Aktif";
+          statusCell.append(status);
+
+          const actionCell = document.createElement("td");
+          if (user.uid === ADMIN_UID) {
+            const label = document.createElement("span");
+            label.className = "self-label";
+            label.textContent = "Admin hesabı";
+            actionCell.append(label);
+          } else {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = user.banned ? "unban-button" : "ban-button";
+            button.textContent = user.banned ? "Banı Kaldır" : "Banla";
+            button.disabled = busyUsers.has(user.uid);
+            button.addEventListener("click", (event) => {
+              event.stopPropagation();
+              toggleBan(user.uid);
+            });
+            actionCell.append(button);
+          }
+
+          row.append(
+            nameCell,
+            makeCell(user.email || "—"),
+            makeCell(user.uid, "uid"),
+            statusCell,
+            actionCell,
+          );
+          userRows.append(row);
+        }
+      }
+
+      const numberFormatter = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
+      const currencyFormatter = new Intl.NumberFormat("tr-TR", {
+        style: "currency",
+        currency: "TRY",
+      });
+
+      function isRecord(value) {
+        return value !== null && typeof value === "object" && !Array.isArray(value);
+      }
+
+      function collectionEntries(value) {
+        if (!isRecord(value)) return [];
+        return Object.entries(value).filter(([, entry]) => isRecord(entry));
+      }
+
+      function receiptItems(value) {
+        if (Array.isArray(value)) return value.filter(isRecord);
+        if (isRecord(value)) return Object.values(value).filter(isRecord);
+        return [];
+      }
+
+      function numberValue(value) {
+        return typeof value === "number" && Number.isFinite(value) ? value : 0;
+      }
+
+      function formatNumber(value) {
+        return numberFormatter.format(numberValue(value));
+      }
+
+      function formatCurrency(value) {
+        return currencyFormatter.format(numberValue(value));
+      }
+
+      function formatDate(value) {
+        const date =
+          typeof value === "number" || typeof value === "string" ? new Date(value) : null;
+        if (!date || Number.isNaN(date.getTime())) return "—";
+        return new Intl.DateTimeFormat("tr-TR", {
+          dateStyle: "short",
+          timeStyle: "short",
+        }).format(date);
+      }
+
+      function appendEmptyRow(body, columnCount, message) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = columnCount;
+        cell.className = "empty-row";
+        cell.textContent = message;
+        row.append(cell);
+        body.append(row);
+      }
+
+      async function openUserDetails(uid) {
+        if (auth.currentUser?.uid !== ADMIN_UID) return;
+        const user = users.find((entry) => entry.uid === uid);
+        if (!user) return;
+
+        const requestId = ++detailRequestId;
+        selectedUser = user;
+        detailEyebrow.textContent = "Kullanıcı detayları";
+        detailTitle.textContent = user.name || "İsimsiz kullanıcı";
+        detailContent.hidden = true;
+        receiptContent.hidden = true;
+        detailLoading.hidden = false;
+        setNotice(detailNotice, "");
+        previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        userDetailModal.hidden = false;
+        userDetailModal.querySelector(".detail-modal").scrollTop = 0;
+
+        try {
+          const [productsSnapshot, salesSnapshot] = await Promise.all([
+            get(ref(database, `products/${uid}`)),
+            get(ref(database, `sales/${uid}`)),
+          ]);
+          if (requestId !== detailRequestId || auth.currentUser?.uid !== ADMIN_UID) return;
+
+          const products = collectionEntries(productsSnapshot.val()).map(([id, product]) => ({
+            id,
+            name: typeof product.ad === "string" ? product.ad : "İsimsiz ürün",
+            category: typeof product.kategori === "string" ? product.kategori : "—",
+            stock: numberValue(product.stok),
+            unit: product.birim === "Kg" ? "Kg" : "Adet",
+            price: numberValue(product.fiyat),
+          }));
+          const receipts = collectionEntries(salesSnapshot.val())
+            .map(([id, receipt]) => ({
+              id,
+              createdAt: receipt.createdAt,
+              items: receiptItems(receipt.urunler),
+              araToplam: numberValue(receipt.araToplam),
+              toplamKdv: numberValue(receipt.toplamKdv),
+              genelToplam:
+                typeof receipt.genelToplam === "number" && Number.isFinite(receipt.genelToplam)
+                  ? receipt.genelToplam
+                  : numberValue(receipt.araToplam) + numberValue(receipt.toplamKdv),
+              toplamKar: numberValue(receipt.toplamKar),
+            }))
+            .sort((first, second) => dateMilliseconds(second.createdAt) - dateMilliseconds(first.createdAt));
+
+          renderUserDetails(user, products, receipts);
+          detailLoading.hidden = true;
+          detailContent.hidden = false;
+        } catch {
+          if (requestId !== detailRequestId) return;
+          detailLoading.hidden = true;
+          setNotice(
+            detailNotice,
+            "Kullanıcı verileri okunamadı. Admin hesabının Firebase okuma izinlerini kontrol edin.",
+            "error",
+          );
+        }
+      }
+
+      function dateMilliseconds(value) {
+        const date =
+          typeof value === "number" || typeof value === "string" ? new Date(value) : null;
+        return date && Number.isFinite(date.getTime()) ? date.getTime() : 0;
+      }
+
+      function renderUserDetails(user, products, receipts) {
+        detailName.textContent = user.name || "İsimsiz kullanıcı";
+        detailEmail.textContent = user.email || "—";
+        detailUid.textContent = user.uid;
+        detailBanStatus.textContent = user.banned ? "Banlı" : "Aktif";
+        detailBanStatus.className = user.banned
+          ? "detail-profile-value status banned"
+          : "detail-profile-value status";
+
+        const totalUnitStock = products
+          .filter((product) => product.unit === "Adet")
+          .reduce((total, product) => total + product.stock, 0);
+        const totalKgStock = products
+          .filter((product) => product.unit === "Kg")
+          .reduce((total, product) => total + product.stock, 0);
+        const salesTotal = receipts.reduce((total, receipt) => total + receipt.genelToplam, 0);
+
+        detailProductCount.textContent = String(products.length);
+        detailStockTotal.textContent =
+          `${formatNumber(totalUnitStock)} Adet · ${formatNumber(totalKgStock)} Kg`;
+        detailSaleCount.textContent = String(receipts.length);
+        detailSalesTotal.textContent = formatCurrency(salesTotal);
+        detailProductsCount.textContent = `${products.length} ürün`;
+        detailSalesCount.textContent = `${receipts.length} fiş`;
+
+        detailProductRows.replaceChildren();
+        if (products.length === 0) {
+          appendEmptyRow(detailProductRows, 4, "Bu kullanıcının ürünü bulunmuyor.");
+        } else {
+          for (const product of products) {
+            const row = document.createElement("tr");
+            row.append(
+              makeCell(product.name),
+              makeCell(product.category),
+              makeCell(`${formatNumber(product.stock)} ${product.unit}`),
+              makeCell(formatCurrency(product.price)),
+            );
+            detailProductRows.append(row);
+          }
+        }
+
+        detailSaleRows.replaceChildren();
+        if (receipts.length === 0) {
+          appendEmptyRow(detailSaleRows, 5, "Bu kullanıcının satış fişi bulunmuyor.");
+        } else {
+          for (const receipt of receipts) {
+            const row = document.createElement("tr");
+            row.className = "sale-row";
+            row.tabIndex = 0;
+            row.setAttribute("aria-label", `${formatDate(receipt.createdAt)} tarihli fiş detayını aç`);
+            row.append(
+              makeCell(formatDate(receipt.createdAt)),
+              makeCell(String(receipt.items.length)),
+              makeCell(formatCurrency(receipt.araToplam)),
+              makeCell(formatCurrency(receipt.toplamKdv)),
+              makeCell(formatCurrency(receipt.genelToplam)),
+            );
+            row.addEventListener("click", () => showReceiptDetails(receipt));
+            row.addEventListener("keydown", (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                showReceiptDetails(receipt);
+              }
+            });
+            detailSaleRows.append(row);
+          }
+        }
+      }
+
+      function showReceiptDetails(receipt) {
+        if (!selectedUser) return;
+        detailEyebrow.textContent = `Satış geçmişi · ${selectedUser.name || selectedUser.uid}`;
+        detailTitle.textContent = "Fiş detayı";
+        detailContent.hidden = true;
+        receiptContent.hidden = false;
+        userDetailModal.querySelector(".detail-modal").scrollTop = 0;
+
+        receiptId.textContent = receipt.id;
+        receiptDate.textContent = formatDate(receipt.createdAt);
+        receiptSubtotal.textContent = formatCurrency(receipt.araToplam);
+        receiptVat.textContent = formatCurrency(receipt.toplamKdv);
+        receiptTotal.textContent = formatCurrency(receipt.genelToplam);
+        receiptProfit.textContent = formatCurrency(receipt.toplamKar);
+        receiptProductRows.replaceChildren();
+
+        if (receipt.items.length === 0) {
+          appendEmptyRow(receiptProductRows, 7, "Bu fişte ürün detayı bulunmuyor.");
+          return;
+        }
+
+        for (const item of receipt.items) {
+          const row = document.createElement("tr");
+          const quantity = numberValue(item.miktar);
+          const unit = item.birim === "Kg" ? "Kg" : "Adet";
+          row.append(
+            makeCell(typeof item.ad === "string" ? item.ad : "İsimsiz ürün"),
+            makeCell(`${formatNumber(quantity)} ${unit}`),
+            makeCell(formatCurrency(item.satisFiyati)),
+            makeCell(
+              `%${formatNumber(item.kdvOrani)} · ${formatCurrency(item.kdvTutari)}`,
+            ),
+            makeCell(formatCurrency(item.araToplam)),
+            makeCell(formatCurrency(item.toplam)),
+            makeCell(formatCurrency(item.kar)),
+          );
+          receiptProductRows.append(row);
+        }
+      }
+
+      function showSelectedUserDetails() {
+        if (!selectedUser) return;
+        detailEyebrow.textContent = "Kullanıcı detayları";
+        detailTitle.textContent = selectedUser.name || "İsimsiz kullanıcı";
+        receiptContent.hidden = true;
+        detailContent.hidden = false;
+        userDetailModal.querySelector(".detail-modal").scrollTop = 0;
+      }
+
+      function closeUserDetails() {
+        detailRequestId += 1;
+        selectedUser = null;
+        userDetailModal.hidden = true;
+        document.body.style.overflow = previousBodyOverflow;
+      }
+
+      closeUserDetailButton.addEventListener("click", closeUserDetails);
+      receiptBackButton.addEventListener("click", showSelectedUserDetails);
+      userDetailModal.addEventListener("click", (event) => {
+        if (event.target === userDetailModal) closeUserDetails();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !userDetailModal.hidden) closeUserDetails();
+      });
+
+      function watchUsers() {
+        stopListeningForUsers();
+        listStatus.textContent = "Kullanıcılar yükleniyor...";
+        users = [];
+        renderUsers();
+
+        stopUsersListener = onValue(
+          ref(database, "users"),
+          (snapshot) => {
+            const value = snapshot.val();
+            users = value && typeof value === "object"
+              ? Object.entries(value)
+                  .filter(([, record]) => record && typeof record === "object")
+                  .map(([uid, record]) => ({
+                    uid,
+                    name: typeof record.adSoyad === "string" ? record.adSoyad : "",
+                    email: typeof record.email === "string" ? record.email : "",
+                    banned: record.banned === true,
+                  }))
+                  .sort((first, second) => first.name.localeCompare(second.name, "tr"))
+              : [];
+            listStatus.textContent = `${users.length} kullanıcı`;
+            renderUsers();
+          },
+          (error) => {
+            users = [];
+            renderUsers();
+            listStatus.textContent = "Kullanıcılar yüklenemedi.";
+            setNotice(
+              dashboardNotice,
+              "Kullanıcılar okunamadı. Admin hesabının Firebase okuma izinlerini kontrol edin.",
+              "error",
+            );
+          },
+        );
+      }
+
+      async function toggleBan(uid) {
+        if (auth.currentUser?.uid !== ADMIN_UID || uid === ADMIN_UID || busyUsers.has(uid)) {
+          return;
+        }
+
+        const user = users.find((entry) => entry.uid === uid);
+        if (!user) return;
+
+        busyUsers.add(uid);
+        renderUsers();
+        setNotice(dashboardNotice, "");
+        try {
+          await set(ref(database, `users/${uid}/banned`), !user.banned);
+          setNotice(
+            dashboardNotice,
+            user.banned ? "Kullanıcı banı kaldırıldı." : "Kullanıcı banlandı.",
+            "success",
+          );
+        } catch (error) {
+          setNotice(dashboardNotice, `Ban durumu güncellenemedi: ${error.message}`, "error");
+        } finally {
+          busyUsers.delete(uid);
+          renderUsers();
+        }
+      }
+
+      loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        setNotice(loginNotice, "");
+        loginButton.disabled = true;
+        loginButton.textContent = "Giriş yapılıyor...";
+        const formData = new FormData(loginForm);
+        const email = String(formData.get("email") || "").trim();
+        const password = String(formData.get("password") || "");
+
+        try {
+          const credential = await signInWithEmailAndPassword(auth, email, password);
+          if (credential.user.uid !== ADMIN_UID) {
+            await signOut(auth);
+            setNotice(loginNotice, "Bu hesap admin paneline erişim yetkisine sahip değil.", "error");
+            return;
+          }
+          setNotice(loginNotice, "");
+        } catch (error) {
+          setNotice(loginNotice, `Giriş yapılamadı: ${error.message}`, "error");
+        } finally {
+          loginButton.disabled = false;
+          loginButton.textContent = "Giriş Yap";
+        }
+      });
+
+      signOutButton.addEventListener("click", async () => {
+        signOutButton.disabled = true;
+        setNotice(dashboardNotice, "");
+        try {
+          await signOut(auth);
+        } catch (error) {
+          setNotice(dashboardNotice, `Çıkış yapılamadı: ${error.message}`, "error");
+        } finally {
+          signOutButton.disabled = false;
+        }
+      });
+
+      onAuthStateChanged(
+        auth,
+        async (user) => {
+          if (user && user.uid !== ADMIN_UID) {
+            stopListeningForUsers();
+            closeUserDetails();
+            try {
+              await signOut(auth);
+              showLogin();
+              setNotice(loginNotice, "Bu hesap admin paneline erişim yetkisine sahip değil.", "error");
+            } catch (error) {
+              showLogin();
+              setNotice(loginNotice, `Yetkisiz oturum kapatılamadı: ${error.message}`, "error");
+            }
+            return;
+          }
+
+          if (!user) {
+            stopListeningForUsers();
+            closeUserDetails();
+            users = [];
+            renderUsers();
+            dashboardNotice.textContent = "";
+            showLogin();
+            return;
+          }
+
+          setNotice(loginNotice, "");
+          setNotice(dashboardNotice, "");
+          showDashboard(user);
+          watchUsers();
+        },
+        (error) => {
+          stopListeningForUsers();
+          showLogin();
+          setNotice(loginNotice, `Oturum kontrol edilemedi: ${error.message}`, "error");
+        },
+      );
+    </script>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+{
+  "expo": {
+    "name": "benimuygulamam",
+    "slug": "benimuygulamam",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo/icon.png",
+    "scheme": "benimuygulamam",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/logo/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F3F7FC"
+    },
+    "ios": {
+      "bundleIdentifier": "com.tuncayerol.bakkalim",
+      "buildNumber": "1",
+      "icon": "./assets/logo/icon.png"
+    },
+    "android": {
+      "package": "com.tuncayerol.bakkalim",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#F3F7FC",
+        "foregroundImage": "./assets/logo/adaptive-icon.png",
+        "monochromeImage": "./assets/logo/monochrome-icon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/logo/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Bakkalım, ürün barkodlarını ve QR kodlarını okutmak için kamera erişimine ihtiyaç duyar.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F3F7FC",
+          "image": "./assets/logo/splash-icon.png",
+          "resizeMode": "contain",
+          "imageWidth": 220
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "d2ebda2b-2e05-40fa-9761-f74202cc1159"
+      }
+    },
+    "owner": "yusuf911"
+  }
+}

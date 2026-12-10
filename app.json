@@ -1,25 +1,21 @@
 {
   "expo": {
-    "name": "benimuygulamam",
+    "name": "Bakkalım",
     "slug": "benimuygulamam",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/logo/icon.png",
     "scheme": "benimuygulamam",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/logo/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F3F7FC"
-    },
     "ios": {
-      "bundleIdentifier": "com.tuncayerol.bakkalim",
+      "bundleIdentifier": "com.bakkalcim.app",
       "buildNumber": "1",
       "icon": "./assets/logo/icon.png"
     },
     "android": {
-      "package": "com.tuncayerol.bakkalim",
+      "package": "com.bakkalcim.app",
       "versionCode": 1,
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F3F7FC",
         "foregroundImage": "./assets/logo/adaptive-icon.png",
@@ -27,7 +23,9 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
       ]
     },
     "web": {
@@ -51,7 +49,16 @@
           "resizeMode": "contain",
           "imageWidth": 220
         }
-      ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#F58220",
+          "defaultChannel": "default",
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -67,6 +74,12 @@
         "projectId": "d2ebda2b-2e05-40fa-9761-f74202cc1159"
       }
     },
-    "owner": "yusuf911"
+    "owner": "yusuf911",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d2ebda2b-2e05-40fa-9761-f74202cc1159"
+    }
   }
 }

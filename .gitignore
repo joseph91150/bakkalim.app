@@ -31,7 +31,9 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env*
+*firebase-adminsdk*.json
+service-account*.json
 
 # typescript
 *.tsbuildinfo
@@ -41,3 +43,6 @@ example
 # generated native folders
 /ios
 /android
+/android/build/
+/android/.gradle/
+/android/local.properties

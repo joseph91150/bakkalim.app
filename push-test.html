@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10233f" />
+    <title>Expo Push Testi</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: #172b45;
+        background: #f2f6fb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        padding: 32px 16px;
+      }
+
+      main {
+        width: min(100%, 560px);
+        margin: 0 auto;
+      }
+
+      h1 {
+        color: #10233f;
+        font-size: clamp(24px, 6vw, 32px);
+      }
+
+      form {
+        display: grid;
+        gap: 16px;
+        padding: 22px;
+        border: 1px solid #dce6f0;
+        border-radius: 16px;
+        background: #fff;
+      }
+
+      label {
+        display: grid;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 650;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        border: 1px solid #cbd8e6;
+        border-radius: 10px;
+        padding: 12px;
+        font: inherit;
+        font-weight: 400;
+      }
+
+      textarea {
+        min-height: 100px;
+        resize: vertical;
+      }
+
+      button {
+        min-height: 48px;
+        border: 0;
+        border-radius: 11px;
+        padding: 12px 16px;
+        color: #fff;
+        background: #245b91;
+        font: inherit;
+        font-weight: 700;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+      }
+
+      #result {
+        margin-top: 16px;
+        padding: 12px;
+        border-radius: 10px;
+        background: #fff;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+
+      #result[data-state="error"] {
+        color: #923b3b;
+        background: #fff1f1;
+      }
+
+      #result[data-state="success"] {
+        color: #216744;
+        background: #effaf3;
+      }
+
+      #responseDetails {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 12px/1.5 ui-monospace, Consolas, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Expo Push testi</h1>
+      <form id="pushTestForm">
+        <label for="expoPushToken">
+          Expo Push Token
+          <input
+            id="expoPushToken"
+            name="token"
+            type="text"
+            placeholder="ExponentPushToken[...]"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            maxlength="1050"
+            required
+          />
+        </label>
+
+        <label for="notificationTitle">
+          Başlık
+          <input
+            id="notificationTitle"
+            name="title"
+            type="text"
+            value="Bakkalım test bildirimi"
+            maxlength="120"
+            required
+          />
+        </label>
+
+        <label for="notificationMessage">
+          Mesaj
+          <textarea id="notificationMessage" name="message" maxlength="500" required>Bu, kendi cihazına gönderdiğin test bildirimidir.</textarea>
+        </label>
+
+        <button id="sendTestButton" type="submit">Test Bildirimi Gönder</button>
+      </form>
+
+      <section id="result" role="status" aria-live="polite" hidden>
+        <div id="resultMessage"></div>
+        <pre id="responseDetails"></pre>
+      </section>
+    </main>
+
+    <script>
+      const endpoint = "https://exp.host/--/api/v2/push/send";
+      const tokenPattern = /^ExponentPushToken\[[^\]\s]{1,1024}\]$/;
+      const form = document.querySelector("#pushTestForm");
+      const tokenInput = document.querySelector("#expoPushToken");
+      const titleInput = document.querySelector("#notificationTitle");
+      const messageInput = document.querySelector("#notificationMessage");
+      const sendButton = document.querySelector("#sendTestButton");
+      const resultSection = document.querySelector("#result");
+      const resultMessage = document.querySelector("#resultMessage");
+      const responseDetails = document.querySelector("#responseDetails");
+      let isSending = false;
+      let wasAccepted = false;
+
+      function isRecord(value) {
+        return value !== null && typeof value === "object" && !Array.isArray(value);
+      }
+
+      function showResult(message, state, response) {
+        resultSection.hidden = false;
+        resultSection.dataset.state = state;
+        resultMessage.textContent = message;
+        responseDetails.textContent = response ? JSON.stringify(response, null, 2) : "";
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (isSending || wasAccepted) return;
+
+        const token = tokenInput.value.trim();
+        const title = titleInput.value.trim();
+        const body = messageInput.value.trim();
+        if (!tokenPattern.test(token)) {
+          showResult("ExponentPushToken[...] biçiminde geçerli bir token gir.", "error");
+          tokenInput.focus();
+          return;
+        }
+        if (!title || !body) {
+          showResult("Başlık ve mesaj alanlarını doldur.", "error");
+          return;
+        }
+
+        isSending = true;
+        sendButton.disabled = true;
+        sendButton.textContent = "Gönderiliyor...";
+        showResult("Tek test bildirimi gönderiliyor...", "pending");
+
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify([{ to: token, title, body, sound: "default" }]),
+          });
+
+          let payload;
+          try {
+            payload = await response.json();
+          } catch {
+            throw new Error(`Expo Push servisi JSON olmayan yanıt verdi (HTTP ${response.status}).`);
+          }
+
+          if (!response.ok) {
+            showResult(`İstek başarısız oldu (HTTP ${response.status}).`, "error", payload);
+            return;
+          }
+
+          const tickets =
+            isRecord(payload) && Array.isArray(payload.data)
+              ? payload.data
+              : isRecord(payload) && isRecord(payload.data)
+                ? [payload.data]
+                : [];
+          const ticket = tickets[0];
+          if (isRecord(ticket) && ticket.status === "ok") {
+            wasAccepted = true;
+            showResult(
+              "Expo bildirimi kabul etti. Bu yanıt, cihazda teslim edildiğini garanti etmez.",
+              "success",
+              payload,
+            );
+            sendButton.textContent = "Test Bildirimi Gönderildi";
+            return;
+          }
+
+          const errorCode =
+            isRecord(ticket) && isRecord(ticket.details) && typeof ticket.details.error === "string"
+              ? ticket.details.error
+              : "";
+          const message =
+            isRecord(ticket) && typeof ticket.message === "string" ? ticket.message : "";
+          showResult(
+            `Expo bildirimi kabul etmedi.${errorCode ? ` Kod: ${errorCode}.` : ""}${message ? ` Ayrıntı: ${message}` : ""}`,
+            "error",
+            payload,
+          );
+        } catch (error) {
+          showResult(
+            error instanceof Error
+              ? `Expo Push servisine istek gönderilemedi: ${error.message}`
+              : "Expo Push servisine istek gönderilemedi.",
+            "error",
+          );
+        } finally {
+          isSending = false;
+          sendButton.disabled = wasAccepted;
+          if (!wasAccepted) {
+            sendButton.textContent = "Test Bildirimi Gönder";
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,111 @@
+
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".read": "auth != null && auth.uid === 'We2k838paUUWzdkXaMhRkVid9O83'",
+
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+
+        ".write": "auth != null && auth.uid === $uid && newData.exists() && newData.hasChildren(['uid', 'adSoyad', 'email']) && data.child('banned').val() !== true && ((!data.child('banned').exists() && !newData.child('banned').exists()) || (data.child('banned').val() === false && newData.child('banned').val() === false))",
+
+        "uid": {
+          ".validate": "newData.isString() && newData.val() === $uid"
+        },
+
+        "adSoyad": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+
+        "email": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+
+        "banned": {
+          ".write": "auth != null && auth.uid === 'We2k838paUUWzdkXaMhRkVid9O83' && $uid !== 'We2k838paUUWzdkXaMhRkVid9O83' && newData.isBoolean()",
+          ".validate": "newData.isBoolean()"
+        },
+
+        "pushTokens": {
+          ".read": "auth != null && (auth.uid === $uid || auth.uid === 'We2k838paUUWzdkXaMhRkVid9O83')",
+
+          "$tokenId": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('users').child($uid).child('banned').val() !== true)",
+            ".validate": "newData.hasChildren(['token', 'platform', 'updatedAt'])",
+
+            "token": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 4096 && !newData.val().matches(/^\\s+$/)"
+            },
+
+            "platform": {
+              ".validate": "newData.isString() && newData.val() === 'android'"
+            },
+
+            "updatedAt": {
+              ".validate": "newData.isNumber() && newData.val() > 0"
+            },
+
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+
+    "pushTokens": {
+      ".read": false,
+
+      "$uid": {
+        "$tokenId": {
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('users').child($uid).child('banned').val() !== true)",
+
+          ".validate": "newData.hasChildren(['token', 'platform', 'updatedAt'])",
+
+          "token": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 4096 && !newData.val().matches(/^\\s+$/)"
+          },
+
+          "platform": {
+            ".validate": "newData.isString() && (newData.val() === 'android' || newData.val() === 'web')"
+          },
+
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+
+    "products": {
+      ".read": "auth != null && auth.uid === 'We2k838paUUWzdkXaMhRkVid9O83'",
+
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && root.child('users').child($uid).child('banned').val() !== true",
+
+        ".write": "auth != null && auth.uid === $uid && root.child('users').child($uid).child('banned').val() !== true"
+      }
+    },
+
+    "sales": {
+      ".read": "auth != null && auth.uid === 'We2k838paUUWzdkXaMhRkVid9O83'",
+
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && root.child('users').child($uid).child('banned').val() !== true",
+
+        ".write": "auth != null && auth.uid === $uid && root.child('users').child($uid).child('banned').val() !== true"
+      }
+    }
+  }
+}

@@ -1,20 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { onValue, ref } from 'firebase/database';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { storeColors } from '@/constants/store-theme';
 import { auth, database } from '@/firebase/firebase';
+import {
+  startWebNotificationListener,
+  stopWebNotificationListener,
+  syncAndroidNotificationSetup,
+  stopAndroidNotificationSetup,
+  unregisterPushToken,
+} from '@/services/notificationService';
 
 type AccessState = 'checking' | 'allowed' | 'banned' | 'error';
 
 export default function RootLayout() {
   const [accessState, setAccessState] = useState<AccessState>('checking');
+  const [authUid, setAuthUid] = useState<string | null | undefined>(undefined);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState(false);
+  const isSigningOutRef = useRef(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const [checkAttempt, setCheckAttempt] = useState(0);
   const insets = useSafeAreaInsets();
 
@@ -29,6 +38,7 @@ export default function RootLayout() {
         stopBanListener?.();
         stopBanListener = undefined;
         activeUid = user?.uid ?? null;
+        setAuthUid(activeUid);
 
         if (!user) {
           setAccessState('allowed');
@@ -52,6 +62,7 @@ export default function RootLayout() {
       },
       () => {
         if (active) {
+          setAuthUid(undefined);
           setAccessState('error');
         }
       }
@@ -64,14 +75,82 @@ export default function RootLayout() {
     };
   }, [checkAttempt]);
 
+  useEffect(() => {
+    if (Platform.OS !== 'android' || accessState !== 'allowed' || !authUid) {
+      return;
+    }
+
+    const targetUid = authUid;
+    void syncAndroidNotificationSetup(targetUid);
+
+    return () => {
+      stopAndroidNotificationSetup(targetUid);
+    };
+  }, [accessState, authUid]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || accessState !== 'allowed' || !authUid) {
+      return;
+    }
+
+    let active = true;
+    void startWebNotificationListener()
+      .then(() => {
+        if (!active) {
+          stopWebNotificationListener();
+        }
+      })
+      .catch((error) => {
+        if (active && __DEV__) {
+          console.warn('Web bildirim dinleyicisi başlatılamadı:', error);
+        }
+      });
+
+    return () => {
+      active = false;
+      stopWebNotificationListener();
+    };
+  }, [accessState, authUid]);
+
   const handleSignOut = async () => {
+    if (isSigningOutRef.current) {
+      return;
+    }
+
+    const targetUid = auth.currentUser?.uid ?? null;
+    if (!targetUid) {
+      setSignOutError('Aktif oturum bulunamadı.');
+      return;
+    }
+
+    isSigningOutRef.current = true;
     setIsSigningOut(true);
-    setSignOutError(false);
+    setSignOutError(null);
     try {
-      await signOut(auth);
-    } catch {
-      setSignOutError(true);
+      if (Platform.OS === 'android') {
+        stopAndroidNotificationSetup(targetUid);
+      }
+
+      try {
+        await unregisterPushToken(targetUid);
+      } catch (error) {
+        if (Platform.OS === 'android' && auth.currentUser?.uid === targetUid) {
+          void syncAndroidNotificationSetup(targetUid);
+        }
+        throw error;
+      }
+
+      if (auth.currentUser?.uid === targetUid) {
+        await signOut(auth);
+      } else if (auth.currentUser) {
+        setSignOutError('Oturum değiştiği için çıkış işlemi durduruldu. Tekrar deneyin.');
+      }
+    } catch (error) {
+      setSignOutError(
+        error instanceof Error ? error.message : 'Güvenli çıkış tamamlanamadı. Tekrar deneyin.'
+      );
     } finally {
+      isSigningOutRef.current = false;
       setIsSigningOut(false);
     }
   };
@@ -121,9 +200,7 @@ export default function RootLayout() {
                   </Pressable>
                 ) : null}
                 {signOutError ? (
-                  <Text style={styles.signOutError}>
-                    Çıkış yapılamadı. Lütfen tekrar deneyin.
-                  </Text>
+                  <Text style={styles.signOutError}>{signOutError}</Text>
                 ) : null}
                 <Pressable
                   accessibilityRole="button"

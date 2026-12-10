@@ -1,4 +1,5 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons';
+import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { FirebaseError } from 'firebase/app';
 import {
@@ -10,7 +11,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { ref, set } from 'firebase/database';
-import { useEffect, useState, useSyncExternalStore, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -27,6 +28,11 @@ import {
 
 import { storeColors } from '@/constants/store-theme';
 import { auth, database } from '@/firebase/firebase';
+import {
+  getAndroidExpoPushToken,
+  registerWebPushNotifications,
+  unregisterPushToken,
+} from '@/services/notificationService';
 
 const colors = {
   background: '#F3F7FC',
@@ -45,6 +51,11 @@ const colors = {
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type AccountMode = 'login' | 'register';
 type Feedback = { type: 'success' | 'error'; message: string };
+type AndroidExpoPushTokenState = {
+  uid: string;
+  token: string | null;
+  error: string | null;
+};
 
 export default function AccountTab() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -58,7 +69,16 @@ export default function AccountTab() {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isEnablingWebNotifications, setIsEnablingWebNotifications] = useState(false);
+  const [isCopyingAndroidPushToken, setIsCopyingAndroidPushToken] = useState(false);
+  const [isSendingAndroidTest, setIsSendingAndroidTest] = useState(false);
+  const [isRefreshingAndroidPushToken, setIsRefreshingAndroidPushToken] = useState(false);
+  const [sentAndroidTestUid, setSentAndroidTestUid] = useState<string | null>(null);
+  const [androidExpoPushTokenState, setAndroidExpoPushTokenState] =
+    useState<AndroidExpoPushTokenState | null>(null);
+  const isSigningOutRef = useRef(false);
   const isRegistering = mode === 'register';
+  const currentUid = currentUser?.uid ?? null;
 
   useEffect(
     () =>
@@ -81,10 +101,59 @@ export default function AccountTab() {
     []
   );
 
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !currentUid) {
+      return;
+    }
+
+    let active = true;
+    void getAndroidExpoPushToken(currentUid)
+      .then((token) => {
+        if (active) {
+          setAndroidExpoPushTokenState({ uid: currentUid, token, error: null });
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setAndroidExpoPushTokenState({
+            uid: currentUid,
+            token: null,
+            error: error instanceof Error ? error.message : 'Expo Push tokenı alınamadı.',
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentUid]);
+
   const changeMode = (nextMode: AccountMode) => {
     setMode(nextMode);
     setPasswordVisible(false);
     setFeedback(null);
+  };
+
+  const handleEnableWebNotifications = async () => {
+    if (!currentUser || auth.currentUser?.uid !== currentUser.uid) {
+      setFeedback({ type: 'error', message: 'Web bildirimleri için önce hesabınıza giriş yapın.' });
+      return;
+    }
+
+    setFeedback(null);
+    setIsEnablingWebNotifications(true);
+    try {
+      await registerWebPushNotifications(currentUser.uid);
+      setFeedback({ type: 'success', message: 'Web bildirimleri bu tarayıcı için etkinleştirildi.' });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message:
+          error instanceof Error ? error.message : 'Web bildirimleri etkinleştirilemedi.',
+      });
+    } finally {
+      setIsEnablingWebNotifications(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -146,16 +215,218 @@ export default function AccountTab() {
   };
 
   const handleSignOut = async () => {
+    if (isSigningOutRef.current) {
+      return;
+    }
+
+    const targetUid = currentUser?.uid ?? null;
+    const activeUid = auth.currentUser?.uid ?? null;
+    if (!targetUid || !activeUid || targetUid !== activeUid) {
+      setFeedback({
+        type: 'error',
+        message: 'Aktif oturum doğrulanamadı. Lütfen hesap bilgilerini kontrol edip tekrar dene.',
+      });
+      return;
+    }
+
+    isSigningOutRef.current = true;
     setFeedback(null);
     setIsSigningOut(true);
 
     try {
+      try {
+        await unregisterPushToken(targetUid);
+      } catch {
+        // Bildirim tokenı temizlenemese bile kullanıcının çıkış yapmasını engelleme.
+      }
+
+      if (auth.currentUser?.uid !== targetUid) {
+        if (auth.currentUser) {
+          setFeedback({
+            type: 'error',
+            message: 'Oturum değiştiği için çıkış işlemi durduruldu. Tekrar dene.',
+          });
+        }
+        return;
+      }
+
       await signOut(auth);
       setFeedback({ type: 'success', message: 'Oturum başarıyla kapatıldı.' });
     } catch (error) {
-      setFeedback({ type: 'error', message: getFirebaseErrorMessage(error) });
+      setFeedback({
+        type: 'error',
+        message:
+          error instanceof FirebaseError
+            ? getFirebaseErrorMessage(error)
+            : error instanceof Error
+              ? error.message
+              : 'Güvenli çıkış tamamlanamadı. Lütfen tekrar dene.',
+      });
     } finally {
+      isSigningOutRef.current = false;
       setIsSigningOut(false);
+    }
+  };
+
+  const currentAndroidPushTokenState =
+    currentUser && androidExpoPushTokenState?.uid === currentUser.uid
+      ? androidExpoPushTokenState
+      : null;
+
+  const handleCopyAndroidPushToken = async () => {
+    const token = currentAndroidPushTokenState?.token;
+    if (
+      Platform.OS !== 'android' ||
+      !currentUser ||
+      auth.currentUser?.uid !== currentUser.uid ||
+      !token
+    ) {
+      setFeedback({ type: 'error', message: 'Bu oturum için kopyalanabilir token bulunamadı.' });
+      return;
+    }
+
+    setIsCopyingAndroidPushToken(true);
+    try {
+      await Clipboard.setStringAsync(token, { android: { isSensitive: true } });
+      setFeedback({ type: 'success', message: 'Expo Push tokenı panoya kopyalandı.' });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message:
+          error instanceof Error ? error.message : 'Expo Push tokenı panoya kopyalanamadı.',
+      });
+    } finally {
+      setIsCopyingAndroidPushToken(false);
+    }
+  };
+
+  const handleRefreshAndroidPushToken = async () => {
+    const uid = currentUser?.uid;
+    if (
+      Platform.OS !== 'android' ||
+      !uid ||
+      auth.currentUser?.uid !== uid ||
+      isRefreshingAndroidPushToken
+    ) {
+      return;
+    }
+
+    setIsRefreshingAndroidPushToken(true);
+    setFeedback(null);
+    try {
+      const token = await getAndroidExpoPushToken(uid, true);
+      if (auth.currentUser?.uid !== uid) {
+        throw new Error('Oturum değişti. Token gösterilmedi.');
+      }
+
+      setAndroidExpoPushTokenState({ uid, token, error: null });
+      setFeedback({
+        type: token ? 'success' : 'error',
+        message: token
+          ? 'Android Expo Push tokenı yenilendi.'
+          : 'Token alınamadı. Android Ayarları’ndan Bakkalım için bildirim iznini açıp tekrar dene.',
+      });
+    } catch (error) {
+      setAndroidExpoPushTokenState({
+        uid,
+        token: null,
+        error: error instanceof Error ? error.message : 'Expo Push tokenı alınamadı.',
+      });
+    } finally {
+      setIsRefreshingAndroidPushToken(false);
+    }
+  };
+
+  const handleSendAndroidTestNotification = async () => {
+    const uid = currentUser?.uid;
+    if (
+      Platform.OS !== 'android' ||
+      !uid ||
+      auth.currentUser?.uid !== uid ||
+      isSendingAndroidTest ||
+      sentAndroidTestUid === uid
+    ) {
+      return;
+    }
+
+    setIsSendingAndroidTest(true);
+    setFeedback(null);
+    try {
+      const token = await getAndroidExpoPushToken(uid);
+      if (!token || auth.currentUser?.uid !== uid) {
+        throw new Error('Bu cihaz için geçerli Expo Push tokenı bulunamadı.');
+      }
+
+      const response = await fetch('https://exp.host/--/api/v2/push/send', {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify([
+          {
+            to: token,
+            title: 'Bakkalım test bildirimi',
+            body: 'Bu cihazın Expo Push kurulumu çalışıyor.',
+            sound: 'default',
+          },
+        ]),
+      });
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error('Expo Push servisi okunabilir bir yanıt vermedi.');
+      }
+
+      if (!response.ok || !isRecord(payload) || !Array.isArray(payload.data)) {
+        throw new Error(
+          response.status === 401 || response.status === 403
+            ? 'Expo Push isteği yetkilendirilmedi. FCM V1 kimlik bilgilerini kontrol edin.'
+            : response.status === 429
+              ? 'Expo Push isteği sınırlandırıldı. Biraz bekleyip tekrar deneyin.'
+              : `Expo Push isteği başarısız oldu (HTTP ${response.status}).`
+        );
+      }
+
+      const ticket = payload.data[0];
+      if (isRecord(ticket) && ticket.status === 'ok') {
+        setSentAndroidTestUid(uid);
+        setFeedback({
+          type: 'success',
+          message: 'Expo test bildirimi kabul etti. Teslimatı cihaz bildirimlerinde kontrol et.',
+        });
+        return;
+      }
+
+      const errorCode =
+        isRecord(ticket) &&
+        isRecord(ticket.details) &&
+        typeof ticket.details.error === 'string'
+          ? ticket.details.error
+          : '';
+      setFeedback({
+        type: 'error',
+        message:
+          errorCode === 'DeviceNotRegistered'
+            ? 'Bu cihaz tokenı artık geçerli değil. Uygulamada tokenı yenile.'
+            : errorCode === 'InvalidCredentials'
+              ? 'Expo FCM V1 kimlik bilgileri geçersiz veya eksik.'
+              : errorCode === 'DeviceNotRegistered'
+                ? 'Bu cihazın Expo Push tokenı artık geçerli değil. Bildirim iznini yenileyip tokenı tekrar al.'
+              : errorCode === 'MessageRateExceeded'
+                ? 'Bu cihaza çok kısa sürede fazla bildirim gönderildi.'
+                : 'Expo Push bildirimi kabul etmedi. Token ve Expo yanıtını kontrol et.',
+      });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message:
+          error instanceof Error ? error.message : 'Test bildirimi gönderilemedi.',
+      });
+    } finally {
+      setIsSendingAndroidTest(false);
     }
   };
 
@@ -172,7 +443,7 @@ export default function AccountTab() {
           source={require('../../../assets/logo/logo-transparent.png')}
           style={styles.brandLogo}
         />
-        <Text style={styles.brand}>BakkalımApp</Text>
+        <Text style={styles.brand}>Bakkalım</Text>
         {!isAuthReady ? (
           <Text style={styles.description}>Oturum bilgisi kontrol ediliyor...</Text>
         ) : currentUser ? (
@@ -203,6 +474,131 @@ export default function AccountTab() {
             <Text style={styles.formSubtitle}>Mağaza hesabın açık.</Text>
           </View>
           <FeedbackMessage feedback={feedback} />
+          {Platform.OS === 'android' ? (
+            <View style={styles.androidPushTokenSection}>
+              <Text style={styles.androidPushTokenTitle}>Android Expo Push Token</Text>
+              <Text style={styles.formSubtitle}>
+                Kendi test cihazın için kullan. Kopyalamak için tokena basılı tut.
+              </Text>
+              {!currentAndroidPushTokenState ? (
+                <ActivityIndicator color={colors.blue} style={styles.androidPushTokenStatus} />
+              ) : currentAndroidPushTokenState.token ? (
+                <Text selectable style={styles.androidPushTokenValue}>
+                  {currentAndroidPushTokenState.token}
+                </Text>
+              ) : (
+                <>
+                  <Text style={styles.androidPushTokenStatus}>
+                    {currentAndroidPushTokenState.error ??
+                      'Token alınamadı. Bildirim iznini Android Ayarları’ndan açıp tekrar dene.'}
+                  </Text>
+                  <View style={styles.androidPushTokenActions}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: isRefreshingAndroidPushToken || isSigningOut }}
+                      disabled={isRefreshingAndroidPushToken || isSigningOut}
+                      onPress={handleRefreshAndroidPushToken}
+                      style={[
+                        styles.signOutButton,
+                        (isRefreshingAndroidPushToken || isSigningOut) &&
+                          styles.submitButtonDisabled,
+                      ]}>
+                      {isRefreshingAndroidPushToken ? (
+                        <ActivityIndicator color={colors.surface} size="small" />
+                      ) : (
+                        <AppIcon name="refresh-outline" color={colors.surface} size={19} />
+                      )}
+                      <Text style={styles.submitText}>
+                        {isRefreshingAndroidPushToken ? 'Kontrol ediliyor...' : 'Tokenı Yeniden Dene'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </>
+              )}
+              {currentAndroidPushTokenState?.token ? (
+                <View style={styles.androidPushTokenActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      disabled: isSigningOut || isCopyingAndroidPushToken,
+                    }}
+                    disabled={isSigningOut || isCopyingAndroidPushToken}
+                    onPress={handleCopyAndroidPushToken}
+                    style={[
+                      styles.signOutButton,
+                      (isSigningOut || isCopyingAndroidPushToken) && styles.submitButtonDisabled,
+                    ]}>
+                    {isCopyingAndroidPushToken ? (
+                      <ActivityIndicator color={colors.surface} size="small" />
+                    ) : (
+                      <AppIcon name="copy-outline" color={colors.surface} size={19} />
+                    )}
+                    <Text style={styles.submitText}>
+                      {isCopyingAndroidPushToken ? 'Kopyalanıyor...' : 'Tokenı Kopyala'}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      disabled:
+                        isSigningOut ||
+                        isSendingAndroidTest ||
+                        sentAndroidTestUid === currentUser.uid,
+                    }}
+                    disabled={
+                      isSigningOut ||
+                      isSendingAndroidTest ||
+                      sentAndroidTestUid === currentUser.uid
+                    }
+                    onPress={handleSendAndroidTestNotification}
+                    style={[
+                      styles.signOutButton,
+                      (isSigningOut ||
+                        isSendingAndroidTest ||
+                        sentAndroidTestUid === currentUser.uid) &&
+                        styles.submitButtonDisabled,
+                    ]}>
+                    {isSendingAndroidTest ? (
+                      <ActivityIndicator color={colors.surface} size="small" />
+                    ) : (
+                      <AppIcon name="notifications-outline" color={colors.surface} size={19} />
+                    )}
+                    <Text style={styles.submitText}>
+                      {isSendingAndroidTest
+                        ? 'Gönderiliyor...'
+                        : sentAndroidTestUid === currentUser.uid
+                          ? 'Test Bildirimi Gönderildi'
+                          : 'Test Bildirimi Gönder'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {Platform.OS === 'web' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{
+                disabled: isSigningOut || isEnablingWebNotifications,
+              }}
+              disabled={isSigningOut || isEnablingWebNotifications}
+              onPress={handleEnableWebNotifications}
+              style={[
+                styles.signOutButton,
+                (isSigningOut || isEnablingWebNotifications) && styles.submitButtonDisabled,
+              ]}>
+              {isEnablingWebNotifications ? (
+                <ActivityIndicator color={colors.surface} size="small" />
+              ) : (
+                <AppIcon name="notifications-outline" color={colors.surface} size={19} />
+              )}
+              <Text style={styles.submitText}>
+                {isEnablingWebNotifications
+                  ? 'Etkinleştiriliyor...'
+                  : 'Web Bildirimlerini Etkinleştir'}
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: isSigningOut }}
@@ -351,6 +747,10 @@ function FeedbackMessage({ feedback }: { feedback: Feedback | null }) {
       </Text>
     </View>
   );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function getFirebaseErrorMessage(error: unknown) {
@@ -616,6 +1016,36 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     marginTop: 5,
+  },
+  androidPushTokenSection: {
+    backgroundColor: colors.input,
+    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 15,
+    padding: 12,
+  },
+  androidPushTokenTitle: {
+    color: colors.navy,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  androidPushTokenValue: {
+    color: colors.text,
+    fontFamily: 'monospace',
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: 8,
+  },
+  androidPushTokenStatus: {
+    color: colors.muted,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 8,
+  },
+  androidPushTokenActions: {
+    gap: 8,
+    marginTop: 8,
   },
   feedback: {
     alignItems: 'flex-start',

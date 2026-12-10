@@ -1,6 +1,6 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import * as Clipboard from 'expo-clipboard';
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { FirebaseError } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
@@ -716,6 +716,13 @@ export default function AccountTab() {
           </View>
         </View>
       )}
+      <Link href="/kvkk" asChild>
+        <Pressable
+          accessibilityRole="link"
+          style={styles.privacyLink}>
+          <Text style={styles.privacyLinkText}>KVKK Aydınlatma Metni</Text>
+        </Pressable>
+      </Link>
     </ScrollView>
   );
 }
@@ -991,6 +998,20 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.6,
+  },
+  privacyLink: {
+    alignSelf: 'center',
+    marginTop: 18,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  privacyLinkText: {
+    color: colors.blue,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+    textDecorationLine: 'underline',
   },
   modeTabText: {
     color: colors.muted,
